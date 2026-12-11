@@ -34,6 +34,14 @@ h1:focus{outline:none}
 .card:active{background:var(--tint)}
 @media(max-width:960px){.rel ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.rel{margin-top:40px}.rel ul{grid-template-columns:1fr;gap:12px}}
+/* Wide screens: related resources sit to the right of the viewer */
+@media(min-width:1240px){
+ main{max-width:1520px;display:grid;grid-template-columns:minmax(0,1fr) 320px;column-gap:48px;align-items:start}
+ main>:first-child{grid-column:1}.pv{grid-column:1;grid-row:2}
+ .rel{grid-column:2;grid-row:2;margin-top:0}.rel h2{font-size:20px;margin-bottom:16px}
+ .rel ul{grid-template-columns:1fr;gap:12px}
+ main:has(>.rel[hidden]){display:block;max-width:1120px}
+}
 
 /* ---------- Viewer ---------- */
 .pv{container-type:inline-size;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
@@ -59,6 +67,11 @@ h1:focus{outline:none}
 .scroll{position:absolute;inset:0;overflow:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
 .scroll:focus-visible{outline-offset:-3px}
 .pages{display:flex;flex-direction:column;align-items:center;gap:16px;width:max-content;min-width:100%;padding:24px;transform-origin:0 0}
+/* Two-page view: cover on its own, then 2–3, 4–5 … like a printed booklet */
+.pages.two{display:grid;grid-template-columns:repeat(2,max-content);justify-content:center;align-items:start}
+.two .page:nth-child(even){justify-self:end}.two .page:nth-child(odd){justify-self:start}.two .page:first-child{grid-column:1/-1;justify-self:center}
+.ib[aria-pressed=true]{background:var(--tint);color:var(--accent)}
+.zoom .sep{width:1px;height:24px;margin:0 6px;background:var(--line)}
 .page{position:relative;flex:none;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.12)}
 .page canvas{position:absolute;inset:0;width:100%;height:100%}
 .state{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:var(--canvas)}
@@ -77,6 +90,7 @@ h1:focus{outline:none}
  .dl{width:44px;padding:0;background:none;color:var(--accent)}.dl:hover{background:var(--tint)}.dl span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .zoom{justify-content:center;gap:8px;padding:6px 8px;border-top:1px solid var(--line)}
  .pages{padding:12px;gap:12px}
+ #spread,.zoom .sep{display:none}
 }
 @container (max-width:310px){#full{display:none}.pager,.actions{padding:6px 2px}.pager .ib{width:40px}.pg{gap:4px;font-size:13px}.pg input{width:38px}}
 .pv.full{position:fixed;inset:0;z-index:1000;border:0;border-radius:0}
@@ -103,12 +117,14 @@ h1:focus{outline:none}
     <button class="ib" id="out" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
     <span class="pct" id="pct">100%</span>
     <button class="ib" id="in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="ib" id="spread" aria-pressed="false" aria-label="Two-page view" title="Two-page view"><svg viewBox="0 0 24 24"><path d="M3 5h7.5v14H3zM13.5 5H21v14h-7.5z"/></svg></button>
    </div>
   </div>
   <div class="actions">
    <button class="ib" id="full"><svg viewBox="0 0 24 24"><path id="fullp"/></svg></button>
    <div class="share">
-    <button class="ib" id="share" aria-expanded="false" aria-controls="sharemenu" aria-label="Share" title="Share"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.5m-7.6 7.4 7.6 4.5"/></svg></button>
+    <button class="ib" id="share" aria-expanded="false" aria-controls="sharemenu" aria-label="Share" title="Share"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M8 10H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1"/></svg></button>
     <div class="menu" id="sharemenu" hidden>
      <button type="button" id="copy"><svg viewBox="0 0 24 24"><path id="copyp" d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1m2 4a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg><span id="copyt">Copy link</span></button>
      <a id="mail"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4zm0 0 8 7 8-7"/></svg><span>Email</span></a>
@@ -157,7 +173,10 @@ function related(c){
 }
 function open(id){$('file').value=id;history.pushState(null,'',link(id));load();scrollTo(0,0);$('h').focus({preventScroll:true})}
 function fromUrl(){const q=new URLSearchParams(location.search),d=DOCS.find(d=>d.id===q.get('doc'))||DOCS[0];$('file').value=d.id;$('brand').value=q.get('brand')==='formotion'?'formotion':'ossur';document.documentElement.dataset.brand=$('brand').value;load()}
-let current,lib,doc,task,slots=[],mode='width',zoom=1,cur=1,pinned=0,io,gen=0,url,lastW=0;
+let current,lib,doc,task,slots=[],mode='width',zoom=1,cur=1,pinned=0,io,gen=0,url,lastW=0,spread=false;
+// Two-page view (wide viewers only): rows are [1], [2,3], [4,5] …
+const two=()=>spread&&pv.clientWidth>760, row=n=>two()?(n<=1?1:n-n%2):n;
+const nextOf=n=>two()?(row(n)===1?2:row(n)+2):n+1, prevOf=n=>two()?Math.max(1,row(n)-2):n-1;
 
 async function load(){
  const g=++gen; const item=DOCS.find(d=>d.id===$('file').value); current=item; closeShare(false); url=BASE+item.id+'.pdf'; task?.destroy(); io?.disconnect(); slots.forEach(clear); doc=null; slots=[]; pagesEl.replaceChildren();
@@ -178,12 +197,12 @@ async function load(){
  }catch(e){if(g!==gen)return;console.warn(e);$('loading').hidden=true;$('error').hidden=false;ui()}
 }
 const pad=()=>parseFloat(getComputedStyle(pagesEl).paddingLeft);
-function scaleOf(s){const p=pad(),w=Math.min(sc.clientWidth-2*p,MAXW)/s.w;return mode==='width'?w:zoom*PX}
+function scaleOf(s){const p=pad(),a=sc.clientWidth-2*p,w=Math.min(two()?(a-parseFloat(getComputedStyle(pagesEl).columnGap))/2:a,MAXW)/s.w;return mode==='width'?w:zoom*PX}
 function size(s){const k=scaleOf(s);s.k=k;s.el.style.width=Math.floor(s.w*k)+'px';s.el.style.height=Math.floor(s.h*k)+'px'}
 // Keep the same spot under the viewer's anchor point when the size changes
 function layout(keep=true,ax=sc.clientWidth/2,ay=sc.clientHeight/2){
  let a; if(keep&&slots.length){const r=sc.getBoundingClientRect();const s=slots.find(s=>s.el.getBoundingClientRect().bottom>=r.top+ay)||slots.at(-1),b=s.el.getBoundingClientRect();a={s,fx:(r.left+ax-b.left)/b.width,fy:(r.top+ay-b.top)/b.height}}
- slots.forEach(size);
+ pagesEl.classList.toggle('two',two()); slots.forEach(size);
  if(a){const r=sc.getBoundingClientRect(),b=a.s.el.getBoundingClientRect();sc.scrollTop+=b.top+a.fy*b.height-r.top-ay;sc.scrollLeft+=b.left+a.fx*b.width-r.left-ax}
  clearTimeout(layout.t);layout.t=setTimeout(()=>slots.forEach(s=>s.near&&draw(s)),keep?120:0); ui();
 }
@@ -203,7 +222,7 @@ async function draw(s){
 }
 function pct(){const s=slots[cur-1];return s?.k?s.k/PX:1}
 function ui(){
- const n=slots.length, ok=n>0; $('prev').disabled=!ok||cur<=1; $('next').disabled=!ok||cur>=n; $('num').disabled=!ok;
+ const n=slots.length, ok=n>0; $('prev').disabled=!ok||row(cur)<=1; $('next').disabled=!ok||nextOf(cur)>n; $('num').disabled=!ok; $('spread').disabled=!ok;
  if(document.activeElement!==$('num'))$('num').value=cur;
  const z=pct(); $('pct').textContent=Math.round(z*100)+'%'; $('out').disabled=!ok||z<=MIN+.001; $('in').disabled=!ok||z>=MAX-.001;
  const f=pv.classList.contains('full'),l=f?'Exit full screen':'Full screen'; $('full').title=l;$('full').setAttribute('aria-label',l);
@@ -237,7 +256,9 @@ let opener;
 function full(on){pv.classList.toggle('full',on);document.documentElement.style.overflow=on?'hidden':'';document.querySelectorAll('[data-outside]').forEach(e=>e.inert=on);
  if(on){pv.setAttribute('role','dialog');pv.setAttribute('aria-modal','true')}else{pv.removeAttribute('role');pv.removeAttribute('aria-modal')} $('full').focus({preventScroll:true});ui()}
 
-$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);$('in').onclick=()=>step(1);$('out').onclick=()=>step(-1);
+$('prev').onclick=()=>go(prevOf(cur));$('next').onclick=()=>go(nextOf(cur));
+$('spread').onclick=()=>{const n=cur;spread=!spread;$('spread').setAttribute('aria-pressed',spread);mode='width';layout(false);go(row(n),false);$('live').textContent=spread?'Two-page view':'Single-page view'};
+$('in').onclick=()=>step(1);$('out').onclick=()=>step(-1);
 $('full').onclick=()=>full(!pv.classList.contains('full'));$('retry').onclick=load;$('file').onchange=e=>open(e.target.value);addEventListener('popstate',fromUrl);
 $('brand').onchange=e=>{document.documentElement.dataset.brand=e.target.value;history.replaceState(null,'',link($('file').value));related(DOCS.find(d=>d.id===$('file').value))};
 const jump=()=>{const n=parseInt($('num').value,10);n?go(n,false):0;$('num').value=cur};
@@ -248,7 +269,7 @@ sc.addEventListener('scroll',()=>{if(!pinned&&slots.length)setCur(nearest())},{p
 pv.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sharemenu').hidden)return closeShare();if(e.key==='Escape'&&pv.classList.contains('full'))return full(false);
  if(e.target.closest('.share'))return;
  if(e.target===$('num')||e.metaKey||e.ctrlKey||e.altKey)return;
- const flat=sc.scrollWidth<=sc.clientWidth+1,k=e.key,a={PageDown:()=>go(cur+1),PageUp:()=>go(cur-1),Home:()=>go(1),End:()=>go(slots.length),'+':()=>step(1),'=':()=>step(1),'-':()=>step(-1),'0':()=>{mode='width';layout()}};
+ const flat=sc.scrollWidth<=sc.clientWidth+1,k=e.key,a={PageDown:()=>go(nextOf(cur)),PageUp:()=>go(prevOf(cur)),Home:()=>go(1),End:()=>go(slots.length),'+':()=>step(1),'=':()=>step(1),'-':()=>step(-1),'0':()=>{mode='width';layout()}};
  if(flat){a.ArrowRight=a.PageDown;a.ArrowLeft=a.PageUp}
  if(k==='ArrowUp'||k==='ArrowDown'||k===' ')pinned=0;
  if(a[k]){e.preventDefault();a[k]()}});
@@ -260,7 +281,7 @@ sc.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;const r=sc.g
 sc.addEventListener('touchmove',e=>{if(!p||e.touches.length!==2)return;e.preventDefault();p.f=clamp(dist(e.touches)/p.d,MIN/p.z,MAX/p.z);pagesEl.style.transform=`scale(${p.f})`},{passive:false});
 const endPinch=()=>{if(!p)return;const q=p;p=null;pagesEl.style.transform='';if(Math.abs(q.f-1)>.02)setZoom(q.z*q.f,q.x,q.y)};
 sc.addEventListener('touchend',endPinch);sc.addEventListener('touchcancel',endPinch);
-new ResizeObserver(()=>{const w=sc.clientWidth+'x'+sc.clientHeight;if(w===lastW||!slots.length)return;lastW=w;mode==='custom'?ui():layout()}).observe(sc);
+new ResizeObserver(()=>{const w=sc.clientWidth+'x'+sc.clientHeight;if(w===lastW||!slots.length)return;lastW=w;mode==='custom'&&two()===pagesEl.classList.contains('two')?ui():layout()}).observe(sc);
 fromUrl();
 </script>
 </body></html>
