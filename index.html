@@ -47,9 +47,9 @@ h1:focus{outline:none}
 .pv{container-type:inline-size;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
 .in{display:grid;height:min(820px,82svh);min-height:420px;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"pager zoom actions" "stage stage stage"}
 .controls{display:contents}
-.pager{grid-area:pager;padding:8px 12px}.zoom{grid-area:zoom;padding:8px 0}
+.pager{grid-area:pager;padding:8px}.zoom{grid-area:zoom;padding:8px 0}
 .group{display:flex;align-items:center}
-.actions{grid-area:actions;display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:8px 12px}
+.actions{grid-area:actions;display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:8px}
 .ib{flex:none;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;background:none;border-radius:var(--btn);cursor:pointer;transition:background .15s}
 .menu svg,.ib svg,.dl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ib:disabled{opacity:.3;cursor:default}
@@ -86,7 +86,7 @@ h1:focus{outline:none}
 /* Narrow space (phone, or a narrow column): controls move to the thumb */
 @container (max-width:760px){
  .in{height:min(680px,70svh);grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) auto;grid-template-areas:"pager actions" "stage stage" "zoom zoom"}
- .pager{padding:6px 4px}.actions{gap:0;padding:6px 8px}
+ .pager,.actions{padding:6px}.actions{gap:0}
  .dl{width:44px;padding:0;background:none;color:var(--accent)}.dl:hover{background:var(--tint)}.dl span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .zoom{justify-content:center;gap:8px;padding:6px 8px;border-top:1px solid var(--line)}
  .pages{padding:12px;gap:12px}
